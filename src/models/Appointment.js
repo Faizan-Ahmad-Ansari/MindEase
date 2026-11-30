@@ -9,6 +9,7 @@ const appointmentSchema = new mongoose.Schema({
   durationMinutes: { type: Number, required: true, min: 15, max: 180, default: 50 },
   status: { type: String, enum: ["pending", "confirmed", "rejected", "cancelled", "completed"], default: "pending", required: true },
   patientNote: { type: String, default: "", maxlength: 1000 },
+  shareProfileWithTherapist: { type: Boolean, default: false },
   sharePhoneWithTherapist: { type: Boolean, default: false },
   slotKeys: { type: [Date], default: [] },
   active: { type: Boolean, default: true },

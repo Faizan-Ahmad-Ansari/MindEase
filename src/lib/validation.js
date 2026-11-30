@@ -39,6 +39,7 @@ export const bookingSchema = z.object({
   therapistId: z.string().regex(/^[a-f\d]{24}$/i),
   startsAt: z.string().datetime(),
   patientNote: z.string().trim().max(1000).default(""),
+  shareProfileWithTherapist: z.preprocess((value) => value === "on", z.boolean()),
   sharePhoneWithTherapist: z.preprocess((value) => value === "on", z.boolean()),
 });
 

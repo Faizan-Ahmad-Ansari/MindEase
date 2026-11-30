@@ -88,7 +88,7 @@ export async function updateGoalProgress(formData) {
 }
 
 export async function createAppointment(_previousState, formData) {
-  const parsed = bookingSchema.safeParse({ therapistId: formData.get("therapist_id"), startsAt: formData.get("starts_at"), patientNote: formData.get("patient_note") || "", sharePhoneWithTherapist: formData.get("share_phone") });
+  const parsed = bookingSchema.safeParse({ therapistId: formData.get("therapist_id"), startsAt: formData.get("starts_at"), patientNote: formData.get("patient_note") || "", shareProfileWithTherapist: formData.get("share_profile"), sharePhoneWithTherapist: formData.get("share_phone") });
   if (!parsed.success) return { error: "Choose a therapist and a valid appointment time." };
   const patient = await getCurrentUser();
   if (patient.role !== "patient") return { error: "Only patient accounts can request consultations." };
@@ -112,17 +112,18 @@ export async function createAppointment(_previousState, formData) {
       endsAt,
       durationMinutes,
       patientNote: parsed.data.patientNote,
+      shareProfileWithTherapist: parsed.data.shareProfileWithTherapist,
       sharePhoneWithTherapist: parsed.data.sharePhoneWithTherapist,
       slotKeys,
       active: true,
     });
   } catch (error) {
-    if (error?.code === 11000) return { error: "That time overlaps another booking. Please choose another time." };
+    if (error?.code === 11000) return { error: "This therapist is already booked for that time. Please choose another time." };
     console.error("Appointment request failed:", error.message);
     return { error: "Couldn't request this consultation. Please try again." };
   }
   invalidate("/appointments", "/messages", "/dashboard", "/therapist");
-  return { success: "Consultation request sent. Your anonymous chat is now available." };
+  return { success: "Consultation request sent. The session chat opens after acceptance at the scheduled start time." };
 }
 
 export async function cancelAppointment(formData) {
@@ -237,10 +238,11 @@ export async function sendConsultationMessage(_previousState, formData) {
   await connectToDatabase();
   const appointment = await Appointment.findOne({
     _id: parsed.data.appointmentId,
-    status: { $in: ["pending", "confirmed"] },
+    status: "confirmed",
     ...(user.role === "patient" ? { patientId: user.id } : { therapistId: user.id }),
-  }).select("_id");
-  if (!appointment) return { error: "This conversation is not available." };
+  }).select("_id startsAt");
+  if (!appointment) return { error: "The session chat opens after the therapist accepts the request." };
+  if (appointment.startsAt > new Date()) return { error: "The session chat will open at the scheduled start time." };
   await Message.create({ appointmentId: appointment._id, senderId: user.id, senderRole: user.role, body: parsed.data.body });
   invalidate("/messages", `/consultation/${appointment._id}`);
   return { success: "Message sent." };
@@ -265,7 +267,7 @@ export async function updateTherapistAppointment(_previousState, formData) {
     appointment.slotKeys = [];
   }
   await appointment.save();
-  invalidate("/therapist", "/appointments", "/messages", "/progress", "/dashboard");
+  invalidate("/therapist", "/therapist/requests", "/therapist/sessions", "/appointments", "/messages", `/consultation/${appointment._id}`, "/progress", "/dashboard");
   return { success: `Appointment ${nextStatus}.` };
 }
 
