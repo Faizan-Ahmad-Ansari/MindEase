@@ -5,7 +5,9 @@ import MoodEntry from "@/models/MoodEntry";
 import WellnessGoal from "@/models/WellnessGoal";
 import TherapistProfile from "@/models/TherapistProfile";
 import SessionRecord from "@/models/SessionRecord";
+import "@/models/Exercise";
 import ExerciseAssignment from "@/models/ExerciseAssignment";
+import "@/models/Resource";
 import ResourceProgress from "@/models/ResourceProgress";
 
 const id = (value) => value?._id?.toString?.() || value?.toString?.() || "";
